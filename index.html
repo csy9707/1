@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08080a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Doka Free" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Doka Free · AI 构图胶片相机</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Minimalist Bar -->
+    <header class="top-bar">
+      <div class="brand-pill">
+        <span class="brand-dot" id="brandDot"></span>
+        <span>Doka Free</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn active" id="btnAR" title="AI 构图绿圈引导">AR 构图</button>
+        <button class="icon-btn" id="btnRatio" title="画幅比例">3:4</button>
+        <button class="icon-btn" id="btnImport" title="导入本地照片修图">导入</button>
+        <button class="icon-btn" id="btnSettings" title="拍照设置">⋯</button>
+      </div>
+    </header>
+
+    <!-- Main Viewfinder -->
+    <main class="viewfinder-stage">
+      <div class="viewfinder-frame" id="viewfinderFrame" data-ratio="3:4">
+        <video id="rawVideo" autoplay playsinline muted></video>
+        <canvas id="cameraCanvas"></canvas>
+        <canvas id="arCanvas"></canvas>
+        <div class="shutter-flash" id="shutterFlash"></div>
+        <div class="focus-ring" id="focusRing"></div>
+
+        <!-- Top HUD inside Viewfinder -->
+        <div class="hud-top">
+          <div class="scene-badge" id="sceneBadge">
+            <span id="sceneText">识别场景中</span>
+            <span class="score-pill" id="scoreText">--</span>
+          </div>
+          <button class="rec-chip" id="btnRecFilter" style="display:none;">
+            <span>AI 推荐</span>
+            <strong id="recFilterName"></strong>
+          </button>
+        </div>
+
+        <!-- Side EV Exposure Slider -->
+        <div class="exposure-strip" title="曝光补偿 EV">
+          <span>EV</span>
+          <input type="range" id="evSlider" min="-0.35" max="0.35" step="0.01" value="0" />
+          <span id="evValue">0.0</span>
+        </div>
+
+        <!-- Bottom HUD inside Viewfinder -->
+        <div class="hud-bottom">
+          <div class="guidance-pill" id="guidancePill">正在扫描画面构图…</div>
+          <div class="zoom-bar" id="zoomBar">
+            <button class="zoom-btn" data-zoom="0.5">0.5x</button>
+            <button class="zoom-btn active" data-zoom="1">1x</button>
+            <button class="zoom-btn" data-zoom="2">2x</button>
+            <button class="zoom-btn" data-zoom="3">3x</button>
+          </div>
+        </div>
+
+        <!-- Camera Prompt / Source Switcher -->
+        <div class="source-overlay" id="sourceOverlay">
+          <h3>开启免费 Doka 拍照体验</h3>
+          <p id="sourceMessage">使用摄像头进行 AI 实时绿圈构图与胶片直出，或先用交互演示场景 / 导入照片体验。</p>
+          <div class="btn-row">
+            <button class="primary-btn" id="btnStartCam">开启相机</button>
+            <button class="secondary-btn" id="btnDemoMode">演示取景</button>
+            <button class="secondary-btn" id="btnImportOverlay">导入照片</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Demo Scene Bar (visible only in Demo Mode) -->
+    <div class="demo-bar" id="demoBar">
+      <button class="demo-pill active" data-demo="portrait">人像</button>
+      <button class="demo-pill" data-demo="landscape">风景</button>
+      <button class="demo-pill" data-demo="food">美食</button>
+      <button class="demo-pill" data-demo="street">夜景</button>
+      <button class="demo-pill" id="btnBackToCam">切真机</button>
+    </div>
+
+    <!-- Bottom Control Dock -->
+    <section class="control-dock">
+      <!-- AI Photographers (Romy, Nick, Mina, Koji) -->
+      <div class="photographer-row" id="photographerRow"></div>
+
+      <!-- Classic Film Filters -->
+      <div class="filter-strip" id="filterStrip"></div>
+
+      <!-- Shutter & Album Controls -->
+      <div class="shutter-row">
+        <div class="left-slot">
+          <button class="album-thumb" id="btnAlbum" title="内置相册">
+            <span>相册</span>
+          </button>
+        </div>
+
+        <button class="shutter-btn" id="btnShutter" aria-label="拍摄快门"></button>
+
+        <div class="right-slot">
+          <button class="round-btn" id="btnFlip" title="切换前后摄像头">⇄</button>
+        </div>
+      </div>
+    </section>
+
+    <input type="file" id="fileInput" accept="image/*" hidden />
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Built-in Album & AI Retouch Studio Modal -->
+    <div class="modal" id="albumModal">
+      <div class="modal-header">
+        <h2 id="albumTitle">内置相册</h2>
+        <button class="icon-btn" id="btnCloseAlbum">关闭</button>
+      </div>
+      <div class="modal-body" id="albumBody"></div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+      <div class="modal-header">
+        <h2>拍照设置</h2>
+        <button class="icon-btn" id="btnCloseSettings">完成</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <div class="setting-row">
+            <div class="label">
+              <span class="title">拍完自动 AI 摄影师精修</span>
+              <span class="desc">自动校正曝光、白平衡与反差并融合当前摄影师调色</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optAutoRetouch" checked />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="label">
+              <span class="title">自动添加轻量胶片水印</span>
+              <span class="desc">默认关闭；开启后在照片角落标注滤镜与日期</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optWatermark" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="label">
+              <span class="title">显示三分构图辅助网格</span>
+              <span class="desc">在取景框叠加极简九宫格参考线</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optGrid" checked />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="label">
+              <span class="title">快门机械声效</span>
+              <span class="desc">按下快门时播放轻脆胶片快门声</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optSound" checked />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="label">
+              <span class="title">纯本地运行 · 永久免费</span>
+              <span class="desc">所有 AI 构图与胶片渲染在浏览器本地完成，照片仅存本机</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./filters.js"></script>
+  <script src="./composition.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
