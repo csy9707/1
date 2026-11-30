@@ -1,13 +1,13 @@
 {
-  "name": "Doka Free — AI构图胶片相机",
-  "short_name": "Doka Free",
-  "description": "免费开源类Doka AI构图引导与经典胶片直出相机",
+  "name": "安巡眼 · HSSE 现场隐患识别",
+  "short_name": "安巡眼",
+  "description": "对准现场自动识别安全隐患、匹配中国国标条款并生成整改通知单",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#08080a",
-  "theme_color": "#08080a",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
   "icons": [
     {
       "src": "./apple-touch-icon.png",

@@ -3,195 +3,163 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#08080a" />
+  <meta name="theme-color" content="#090d14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Doka Free" />
+  <meta name="apple-mobile-web-app-title" content="安巡眼" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Doka Free · AI 构图胶片相机</title>
+  <title>安巡眼 · 现场隐患 AI 识别与国标整改</title>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Minimalist Bar -->
+    <!-- Top Bar -->
     <header class="top-bar">
-      <div class="brand-pill">
-        <span class="brand-dot" id="brandDot"></span>
-        <span>Doka Free</span>
+      <div class="brand">
+        <div class="brand-mark">安</div>
+        <div class="brand-text">
+          <span class="brand-title">安巡眼 HSSE AI</span>
+          <span class="brand-sub" id="engineStatusText">免 Key 演示模式（可配模型 Key）</span>
+        </div>
       </div>
       <div class="top-actions">
-        <button class="icon-btn active" id="btnAR" title="AI 构图绿圈引导">AR 构图</button>
-        <button class="icon-btn" id="btnRatio" title="画幅比例">3:4</button>
-        <button class="icon-btn" id="btnImport" title="导入本地照片修图">导入</button>
-        <button class="icon-btn" id="btnSettings" title="拍照设置">⋯</button>
+        <button class="pill-btn" id="btnAutoScan" title="每 4 秒自动抓拍识别">自动巡检</button>
+        <button class="pill-btn" id="btnVoice" title="高风险语音播报">语音</button>
+        <button class="pill-btn" id="btnSettings">模型设置</button>
       </div>
     </header>
 
-    <!-- Main Viewfinder -->
-    <main class="viewfinder-stage">
-      <div class="viewfinder-frame" id="viewfinderFrame" data-ratio="3:4">
-        <video id="rawVideo" autoplay playsinline muted></video>
-        <canvas id="cameraCanvas"></canvas>
-        <canvas id="arCanvas"></canvas>
-        <div class="shutter-flash" id="shutterFlash"></div>
-        <div class="focus-ring" id="focusRing"></div>
+    <!-- Viewfinder Stage -->
+    <main class="stage-wrap" id="stageWrap">
+      <video id="liveVideo" autoplay playsinline muted></video>
+      <canvas id="stageCanvas"></canvas>
+      <canvas id="overlayCanvas"></canvas>
+      <div class="scan-line" id="scanLine"></div>
 
-        <!-- Top HUD inside Viewfinder -->
-        <div class="hud-top">
-          <div class="scene-badge" id="sceneBadge">
-            <span id="sceneText">识别场景中</span>
-            <span class="score-pill" id="scoreText">--</span>
-          </div>
-          <button class="rec-chip" id="btnRecFilter" style="display:none;">
-            <span>AI 推荐</span>
-            <strong id="recFilterName"></strong>
-          </button>
+      <div class="stage-hud-top">
+        <div class="status-chip">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusLabel">就绪 · 对准现场部位</span>
         </div>
+        <button class="hud-mini-btn" id="btnResumeLive" style="display:none;">恢复实时画面</button>
+      </div>
 
-        <!-- Side EV Exposure Slider -->
-        <div class="exposure-strip" title="曝光补偿 EV">
-          <span>EV</span>
-          <input type="range" id="evSlider" min="-0.35" max="0.35" step="0.01" value="0" />
-          <span id="evValue">0.0</span>
-        </div>
-
-        <!-- Bottom HUD inside Viewfinder -->
-        <div class="hud-bottom">
-          <div class="guidance-pill" id="guidancePill">正在扫描画面构图…</div>
-          <div class="zoom-bar" id="zoomBar">
-            <button class="zoom-btn" data-zoom="0.5">0.5x</button>
-            <button class="zoom-btn active" data-zoom="1">1x</button>
-            <button class="zoom-btn" data-zoom="2">2x</button>
-            <button class="zoom-btn" data-zoom="3">3x</button>
-          </div>
-        </div>
-
-        <!-- Camera Prompt / Source Switcher -->
-        <div class="source-overlay" id="sourceOverlay">
-          <h3>开启免费 Doka 拍照体验</h3>
-          <p id="sourceMessage">使用摄像头进行 AI 实时绿圈构图与胶片直出，或先用交互演示场景 / 导入照片体验。</p>
-          <div class="btn-row">
-            <button class="primary-btn" id="btnStartCam">开启相机</button>
-            <button class="secondary-btn" id="btnDemoMode">演示取景</button>
-            <button class="secondary-btn" id="btnImportOverlay">导入照片</button>
-          </div>
+      <!-- Startup Overlay -->
+      <div class="start-overlay" id="startOverlay">
+        <h3>对准现场 · 自动识别安全隐患</h3>
+        <p id="startMsg">自动框选现场违章与设施缺陷，匹配中国国标/行标条款（JGJ 46/80/59、GB 30871、GB 50016），一键导出隐患整改通知单。</p>
+        <div class="btn-group">
+          <button class="btn-primary" id="btnStartCam">开启现场摄像头</button>
+          <button class="btn-secondary" id="btnDemoStart">免 Key 演示现场</button>
+          <button class="btn-secondary" id="btnImportStart">相册导入照片</button>
         </div>
       </div>
     </main>
 
-    <!-- Demo Scene Bar (visible only in Demo Mode) -->
-    <div class="demo-bar" id="demoBar">
-      <button class="demo-pill active" data-demo="portrait">人像</button>
-      <button class="demo-pill" data-demo="landscape">风景</button>
-      <button class="demo-pill" data-demo="food">美食</button>
-      <button class="demo-pill" data-demo="street">夜景</button>
-      <button class="demo-pill" id="btnBackToCam">切真机</button>
-    </div>
+    <!-- Demo Scene Switcher -->
+    <div class="demo-strip" id="demoStrip"></div>
 
-    <!-- Bottom Control Dock -->
-    <section class="control-dock">
-      <!-- AI Photographers (Romy, Nick, Mina, Koji) -->
-      <div class="photographer-row" id="photographerRow"></div>
-
-      <!-- Classic Film Filters -->
-      <div class="filter-strip" id="filterStrip"></div>
-
-      <!-- Shutter & Album Controls -->
-      <div class="shutter-row">
-        <div class="left-slot">
-          <button class="album-thumb" id="btnAlbum" title="内置相册">
-            <span>相册</span>
-          </button>
-        </div>
-
-        <button class="shutter-btn" id="btnShutter" aria-label="拍摄快门"></button>
-
-        <div class="right-slot">
-          <button class="round-btn" id="btnFlip" title="切换前后摄像头">⇄</button>
-        </div>
+    <!-- Hazard Diagnosis Result Panel -->
+    <section class="result-panel" id="resultPanel">
+      <div class="result-header">
+        <strong id="resultTitle" style="font-size:13.5px;">隐患诊断结果</strong>
+        <span class="risk-badge risk-无" id="resultRiskBadge">无风险</span>
+      </div>
+      <div class="result-summary" id="resultSummary"></div>
+      <div class="location-row">
+        <input class="location-input" id="locationInput" placeholder="填写具体部位（如：2#厂房二层配电室）" />
+      </div>
+      <div id="hazardList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="result-actions">
+        <button class="btn-primary" id="btnExportNotice" style="padding:9px 12px;font-size:12.5px;">生成整改通知单</button>
+        <button class="btn-secondary" id="btnCloseResult" style="padding:9px 12px;font-size:12.5px;">继续巡检</button>
       </div>
     </section>
 
-    <input type="file" id="fileInput" accept="image/*" hidden />
+    <!-- Bottom Action Dock -->
+    <footer class="bottom-dock">
+      <div class="dock-side">
+        <button class="dock-icon-btn" id="btnLedger">
+          <strong id="ledgerCount">0</strong>
+          <span>隐患台账</span>
+        </button>
+      </div>
 
-    <!-- Toast Notification -->
+      <button class="inspect-btn" id="btnInspect">识别隐患</button>
+
+      <div class="dock-side right">
+        <button class="dock-icon-btn" id="btnImport">
+          <strong>图</strong>
+          <span>导入照片</span>
+        </button>
+      </div>
+    </footer>
+
+    <input type="file" id="fileInput" accept="image/*" hidden />
     <div class="toast" id="toast"></div>
 
-    <!-- Built-in Album & AI Retouch Studio Modal -->
-    <div class="modal" id="albumModal">
-      <div class="modal-header">
-        <h2 id="albumTitle">内置相册</h2>
-        <button class="icon-btn" id="btnCloseAlbum">关闭</button>
-      </div>
-      <div class="modal-body" id="albumBody"></div>
-    </div>
-
-    <!-- Settings Modal -->
+    <!-- Model & API Settings Modal -->
     <div class="modal" id="settingsModal">
-      <div class="modal-header">
-        <h2>拍照设置</h2>
-        <button class="icon-btn" id="btnCloseSettings">完成</button>
+      <div class="modal-head">
+        <h2>AI 视觉模型与巡检配置</h2>
+        <button class="pill-btn" id="btnCloseSettings">保存并关闭</button>
       </div>
       <div class="modal-body">
-        <div class="setting-group">
-          <div class="setting-row">
-            <div class="label">
-              <span class="title">拍完自动 AI 摄影师精修</span>
-              <span class="desc">自动校正曝光、白平衡与反差并融合当前摄影师调色</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="optAutoRetouch" checked />
-              <span class="switch-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="label">
-              <span class="title">自动添加轻量胶片水印</span>
-              <span class="desc">默认关闭；开启后在照片角落标注滤镜与日期</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="optWatermark" />
-              <span class="switch-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="label">
-              <span class="title">显示三分构图辅助网格</span>
-              <span class="desc">在取景框叠加极简九宫格参考线</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="optGrid" checked />
-              <span class="switch-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="label">
-              <span class="title">快门机械声效</span>
-              <span class="desc">按下快门时播放轻脆胶片快门声</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="optSound" checked />
-              <span class="switch-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="label">
-              <span class="title">纯本地运行 · 永久免费</span>
-              <span class="desc">所有 AI 构图与胶片渲染在浏览器本地完成，照片仅存本机</span>
-            </div>
-          </div>
+        <div class="form-field">
+          <label>选择视觉大模型服务商</label>
+          <select id="cfgProvider"></select>
+          <span class="hint-text" id="providerHint"></span>
         </div>
+
+        <div class="form-field">
+          <label>API Key（仅存你本机浏览器，不经任何中转服务器）</label>
+          <input type="password" id="cfgApiKey" placeholder="粘贴 API Key；留空时可用「免 Key 演示现场」" />
+        </div>
+
+        <div class="form-field">
+          <label>模型名称（可留默认）</label>
+          <input type="text" id="cfgModel" />
+        </div>
+
+        <div class="form-field" id="customEndpointField">
+          <label>自定义 API 地址（OpenAI 兼容接口）</label>
+          <input type="url" id="cfgEndpoint" />
+        </div>
+
+        <div class="form-field">
+          <label>行业/本次巡检重点关注（可选）</label>
+          <textarea id="cfgFocus" rows="2" placeholder="如：重点排查高处作业安全带、三级配电箱一闸多机、动火看火人及气瓶间距"></textarea>
+        </div>
+
+        <div class="hint-text">
+          推荐免费方案：在 <strong>bigmodel.cn</strong>（智谱）注册即可获取 <code>glm-4v-flash</code> 免费 API Key，或 <strong>aistudio.google.com</strong> 免费获取 Gemini 2.5 Flash Key。填完保存即可对准真实工地/厂房实时识别！
+        </div>
+      </div>
+    </div>
+
+    <!-- Ledger & National Standards Reference Modal -->
+    <div class="modal" id="ledgerModal">
+      <div class="modal-head">
+        <h2>隐患台账 &amp; 国标库</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="pill-btn" id="btnExportCsv">导出 Excel</button>
+          <button class="pill-btn" id="btnCloseLedger">关闭</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="tab-row">
+          <button class="tab-btn active" id="tabLedger">巡检隐患台账</button>
+          <button class="tab-btn" id="tabStandards">内置国标条款库</button>
+        </div>
+        <div id="ledgerContent" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
     </div>
   </div>
 
-  <script src="./filters.js"></script>
-  <script src="./composition.js"></script>
+  <script src="./standards.js"></script>
+  <script src="./vlm.js"></script>
+  <script src="./report.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
